@@ -14,6 +14,29 @@ abrir.addEventListener("click", () => {
 const atual = um("[aria-current]", menu);
 if (atual && menu.scrollHeight > menu.clientHeight) menu.scrollTop = atual.offsetTop - menu.clientHeight / 2;
 
+// Partes que abrem: um endereço com # abre a parte em que o trecho está.
+const partes = todos(".parte");
+const desdobrar = () => {
+  const alvo = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!alvo) return;
+  for (let dona = alvo.closest("details"); dona; dona = dona.parentElement.closest("details")) dona.open = true;
+  alvo.scrollIntoView();
+};
+if (partes.length) {
+  const tudo = document.createElement("button");
+  tudo.type = "button";
+  tudo.className = "tudo";
+  tudo.textContent = "Abrir tudo";
+  tudo.addEventListener("click", () => {
+    const abrirTodas = tudo.textContent === "Abrir tudo";
+    partes.forEach((parte) => { parte.open = abrirTodas; });
+    tudo.textContent = abrirTodas ? "Fechar tudo" : "Abrir tudo";
+  });
+  partes[0].before(tudo);
+  desdobrar();
+  addEventListener("hashchange", desdobrar);
+}
+
 // Busca
 const campo = um("#busca");
 const achados = um("#achados");
