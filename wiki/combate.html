@@ -49,7 +49,7 @@
 <td>Treino</td>
 <td>10 anos</td>
 <td>Em <strong>Fazer algo</strong>, com armas de madeira</td>
-<td>No terceiro toque</td>
+<td>No sétimo toque</td>
 </tr>
 <tr>
 <td>Briga</td>
@@ -65,19 +65,19 @@
 </tr>
 <tr>
 <td>Ataque</td>
-<td>16 anos</td>
-<td>Quando há rancor ou arma na mão</td>
+<td>10 anos</td>
+<td>Contra <a href="combate.html#atacar-outro-cla">outro clã</a>, sempre que quiser. Contra os seus, quando há rancor ou arma na mão</td>
 <td>Pode matar, e quem estiver perto pode tomar partido</td>
 </tr>
 <tr>
 <td>Na estrada</td>
-<td>16 anos</td>
+<td>10 anos</td>
 <td>Emboscada, roubo ou <a href="nevoa-e-reapers.html#reapers">reaper</a></td>
 <td>Quem vence decide como o encontro termina. O reaper cai, mas não morre</td>
 </tr>
 <tr>
 <td>Defesa da vila</td>
-<td>16 anos</td>
+<td>10 anos</td>
 <td><a href="guerra.html#ataques-a-noite">Ataque à noite</a></td>
 <td>Batalha em volta do depósito</td>
 </tr>
@@ -89,6 +89,13 @@
 </tr>
 </tbody>
 </table></div>
+</div></details><details class="parte"><summary><h2 id="lutar-antes-dos-16">Lutar antes dos 16</h2></summary><div>
+<ul>
+<li>Você tem menos força, fôlego e alcance que um adulto.</li>
+<li>Quando perde, cai com hematomas. Não morre, não mata e não vai preso pela luta.</li>
+<li>Nenhum adulto começa uma luta com criança.</li>
+<li>Duelo, Conclave e alistamento continuam a partir dos 16.</li>
+</ul>
 </div></details><details class="parte"><summary><h2 id="atacar">Atacar</h2></summary><div>
 <ul>
 <li><strong>Golpe leve</strong> é um clique: rápido e gasta pouco.</li>
@@ -98,6 +105,35 @@
 <li><strong>O golpe avança</strong> um pouco sozinho quando o alvo está quase no alcance.</li>
 <li><strong>Arco:</strong> segure para puxar a corda e solte para atirar. Corda bem puxada acerta mais e mais forte.</li>
 </ul>
+</div></details><details class="parte"><summary><h2 id="atacar-outro-cla">Atacar outro clã</h2></summary><div>
+<p>Na conversa, <strong>Atacar</strong> aparece sempre com gente de outro clã. Mais rápido: saque a arma com <kbd>X</kbd> e clique com o <strong>botão direito</strong> na pessoa. Você precisa ter 10 anos, e o outro, 16.</p>
+<ul>
+<li><strong>O seu clã ajuda.</strong> Até cinco pessoas a até 25 metros entram do seu lado, ataque você ou seja atacado. Guardas vêm sempre que podem, e os outros precisam de coragem. Quem gosta do inimigo ou guarda mágoa de você fica de fora.</li>
+<li><strong>O clã do outro</strong> também acode os dele.</li>
+</ul>
+<div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table>
+<thead>
+<tr>
+<th>Onde</th>
+<th>O que acontece depois</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Na terra do seu clã ou na mata</td>
+<td>Não é crime nem mancha o seu nome entre os seus</td>
+</tr>
+<tr>
+<td>Na terra dos outros</td>
+<td>Vale a lei deles</td>
+</tr>
+<tr>
+<td>Em Polis, ou com aldeia que tem trato com a sua</td>
+<td>O jogo avisa antes, e a lei vale</td>
+</tr>
+</tbody>
+</table></div>
+<p>Em qualquer caso, a relação entre as duas aldeias piora.</p>
 </div></details><details class="parte"><summary><h2 id="onde-acertar">Onde acertar</h2></summary><div>
 <div class="rolar" tabindex="0" role="region" aria-label="Tabela"><table>
 <thead>
@@ -148,6 +184,7 @@
 <p class="admonition-title">Antes de brigar</p>
 <p>Durma, coma e beba. A mochila não abre no meio da luta. E lembre que render-se, com <kbd>Y</kbd>, é melhor que morrer.</p>
 </div>
+<p>O vigor do outro aparece sobre ele. As lutas duram mais do que nas primeiras versões, então cuide do fôlego. As feridas continuam perigosas.</p>
 </div></details><details class="parte"><summary><h2 id="depois-da-luta">Depois da luta</h2></summary><div>
 <p>Treino e duelo acabam ali. Em um ataque, quem vence escolhe entre poupar, matar ou, se não foi quem começou, entregar à guarda. A escolha fica na memória de quem viu e da família. Uma prisão costuma durar quatro dias. As feridas seguem as regras de <a href="saude.html">Saúde</a>.</p>
 <p>Quem vê a luta mede o risco: defende os seus, chama a guarda ou foge.</p>
@@ -185,8 +222,7 @@
 </tbody>
 </table></div>
 <p>As formações são <strong>linha</strong>, <strong>cunha</strong>, <strong>círculo</strong> e <strong>aberta</strong>. Cada pessoa pesa a ordem contra o perigo, a coragem e a confiança em quem manda. Se quem comanda cai, pouca gente ouve.</p>
-<p>O caminho até uma batalha está em <a href="guerra.html">Guerra</a>.</p></div></details><details class="parte"><summary><h2 id="duracao-do-combate">Duração, vigor e comportamento</h2></summary><div><p><strong>Atualização 0.4.0</strong> — confira a versão disponível na página de downloads.</p><p>O ajuste de combate prolonga os confrontos ao reduzir quanto do vigor é perdido a cada golpe e equilibrar custo e recuperação de fôlego. Treinos e combates normais preservam regras próprias. Os adversários tendem a manter a luta mais próxima antes de decidir se afastar; a retirada continua possível quando faz sentido.</p><p>Observe o vigor do alvo sobre o personagem durante a luta ou treino e o seu próprio fôlego na interface. Uma luta mais longa não torna os ferimentos inofensivos.</p></div></details>
-<nav class="passos" aria-label="Outras páginas"><a class="antes" href="obras.html"><span>Anterior</span>Aldeia, obras e economia</a><a class="depois" href="armas.html"><span>Próxima</span>Armas e proteção</a></nav>
+<p>O caminho até uma batalha está em <a href="guerra.html">Guerra</a>.</p></div></details><nav class="passos" aria-label="Outras páginas"><a class="antes" href="obras.html"><span>Anterior</span>Aldeia, obras e economia</a><a class="depois" href="armas.html"><span>Próxima</span>Armas e proteção</a></nav>
   </main>
 </div>
 <footer>
