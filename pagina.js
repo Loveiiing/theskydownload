@@ -5,6 +5,12 @@ const escrever = (seletor, texto) => todos(seletor).forEach((el) => { el.textCon
 const noWindows = /Windows NT/.test(navigator.userAgent);
 const noLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 const comecou = document.querySelector(".comecou");
+// No Linux o botão principal nunca deve induzir a baixar o executável de Windows.
+if (noLinux) {
+  todos(".abertura [data-baixar], .fim [data-baixar]").forEach(link => { link.hidden = true; });
+  const info = document.querySelector(".abertura .baixar .miudo");
+  if (info) info.textContent = "Linux de 64 bits: consulte a disponibilidade abaixo.";
+}
 
 todos("[data-baixar]").forEach((link) => link.addEventListener("click", () => {
   comecou.innerHTML = "O download vai começar. Se o Windows avisar que o editor é desconhecido, veja <a href=\"#instalar\">como instalar</a>.";
