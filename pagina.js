@@ -5,19 +5,13 @@ const escrever = (seletor, texto) => todos(seletor).forEach((el) => { el.textCon
 const noWindows = /Windows NT/.test(navigator.userAgent);
 const noLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 const comecou = document.querySelector(".comecou");
-// No Linux o botão principal nunca deve induzir a baixar o executável de Windows.
-if (noLinux) {
-  todos(".abertura [data-baixar], .fim [data-baixar]").forEach(link => { link.hidden = true; });
-  const info = document.querySelector(".abertura .baixar .miudo");
-  if (info) info.textContent = "Linux de 64 bits: consulte a disponibilidade abaixo.";
-}
-
 todos("[data-baixar]").forEach((link) => link.addEventListener("click", () => {
+  if (!comecou) return;
   comecou.innerHTML = "O download vai começar. Se o Windows avisar que o editor é desconhecido, veja <a href=\"#instalar\">como instalar</a>.";
   comecou.hidden = false;
 }));
 
-if (!noWindows && !noLinux) {
+if (!noWindows && !noLinux && document.querySelector(".outro-aparelho")) {
   document.querySelector(".outro-aparelho").hidden = false;
   const mandar = document.querySelector("[data-mandar]");
   const endereco = location.href.split("#")[0];
@@ -36,24 +30,29 @@ if (!noWindows && !noLinux) {
   });
 }
 
-// Uma versão nova publicada no GitHub aparece aqui sozinha. Se a consulta falhar, ficam os números escritos na página.
+// Os links fixos apontam para a última versão verificada. Se a API falhar, continuam funcionando.
+// A atualização só substitui links quando o pacote e o launcher daquela plataforma existem.
 fetch("https://api.github.com/repos/Loveiiing/theskydownload/releases/latest")
-  .then((resposta) => (resposta.ok ? resposta.json() : Promise.reject(resposta.status)))
+  .then(res => res.ok ? res.json() : Promise.reject(res.status))
   .then(({ tag_name: etiqueta, assets: arquivos }) => {
-    const tamanho = (final) => arquivos.find((a) => a.name.endsWith(final))?.size;
-    const linuxLauncher = arquivos.find(a => a.name === "BeforeTheSkyLauncher-linux.tar.gz");
-    const linuxGame = arquivos.find(a => a.name === `BeforeTheSky-${etiqueta.replace(/^v/, "")}-linux-x86_64.zip`);
-    const manifest = arquivos.find(a => a.name === "manifesto.json");
-    if (linuxLauncher && linuxGame && manifest) {
-      todos("[data-linux-download]").forEach(link => { link.href = linuxLauncher.browser_download_url; link.hidden = false; });
-      escrever("[data-linux-status]", "Linux x86_64: disponível nesta versão.");
-    } else {
-      escrever("[data-linux-status]", "Linux x86_64: versão pública ainda em preparação. Não baixe o .exe para Linux.");
+    const versao = etiqueta.replace(/^v/, "");
+    const asset = name => arquivos.find(a => a.name === name && a.state === "uploaded");
+    const manifest = asset("manifesto.json");
+    const win = asset("BeforeTheSkyLauncher.exe");
+    const winGame = asset(`BeforeTheSky-${versao}-windows-x86_64.zip`);
+    const linux = asset("BeforeTheSkyLauncher-linux.tar.gz") || asset("BeforeTheSkyLauncher");
+    const linuxGame = asset(`BeforeTheSky-${versao}-linux-x86_64.zip`);
+    const link = (selector, file) => todos(selector).forEach(el => { el.href = file.browser_download_url; el.hidden = false; });
+    // Preserva os links conhecidos se uma release incompleta for marcada como latest.
+    if (manifest && win && winGame && linux && linuxGame) {
+      link("[data-baixar]", win);
+      link("[data-win-game]", winGame);
+      link("[data-linux-download]", linux);
+      link("[data-linux-game]", linuxGame);
+      escrever("[data-versao]", versao);
+      escrever("[data-linux-status]", `Linux x86_64: disponível na versão ${versao}.`);
+      escrever("[data-tamanho-launcher]", `${Math.round(win.size / 1e6)} MB`);
+      escrever("[data-tamanho-jogo]", `${(winGame.size / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB`);
     }
-    const launcher = tamanho("Launcher.exe");
-    const jogo = tamanho("windows-x86_64.zip");
-    escrever("[data-versao]", etiqueta.replace(/^v/, ""));
-    if (launcher) escrever("[data-tamanho-launcher]", `${Math.round(launcher / 1e6)}\u00a0MB`);
-    if (jogo) escrever("[data-tamanho-jogo]", `${(jogo / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}\u00a0GB`);
   })
-  .catch(() => escrever("[data-linux-status]", "Não foi possível consultar a versão Linux. Tente novamente mais tarde."));
+  .catch(() => {}); // O fallback estático permanece utilizável.
