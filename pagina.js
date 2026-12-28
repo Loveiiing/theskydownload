@@ -3,6 +3,7 @@ const todos = (seletor) => document.querySelectorAll(seletor);
 const escrever = (seletor, texto) => todos(seletor).forEach((el) => { el.textContent = texto; });
 
 const noWindows = /Windows NT/.test(navigator.userAgent);
+const noLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent);
 const comecou = document.querySelector(".comecou");
 
 todos("[data-baixar]").forEach((link) => link.addEventListener("click", () => {
@@ -10,7 +11,7 @@ todos("[data-baixar]").forEach((link) => link.addEventListener("click", () => {
   comecou.hidden = false;
 }));
 
-if (!noWindows) {
+if (!noWindows && !noLinux) {
   document.querySelector(".outro-aparelho").hidden = false;
   const mandar = document.querySelector("[data-mandar]");
   const endereco = location.href.split("#")[0];
@@ -34,10 +35,19 @@ fetch("https://api.github.com/repos/Loveiiing/theskydownload/releases/latest")
   .then((resposta) => (resposta.ok ? resposta.json() : Promise.reject(resposta.status)))
   .then(({ tag_name: etiqueta, assets: arquivos }) => {
     const tamanho = (final) => arquivos.find((a) => a.name.endsWith(final))?.size;
+    const linuxLauncher = arquivos.find(a => a.name === "BeforeTheSkyLauncher-linux.tar.gz");
+    const linuxGame = arquivos.find(a => a.name === `BeforeTheSky-${etiqueta.replace(/^v/, "")}-linux-x86_64.zip`);
+    const manifest = arquivos.find(a => a.name === "manifesto.json");
+    if (linuxLauncher && linuxGame && manifest) {
+      todos("[data-linux-download]").forEach(link => { link.href = linuxLauncher.browser_download_url; link.hidden = false; });
+      escrever("[data-linux-status]", "Linux x86_64: disponível nesta versão.");
+    } else {
+      escrever("[data-linux-status]", "Linux x86_64: versão pública ainda em preparação. Não baixe o .exe para Linux.");
+    }
     const launcher = tamanho("Launcher.exe");
     const jogo = tamanho("windows-x86_64.zip");
     escrever("[data-versao]", etiqueta.replace(/^v/, ""));
     if (launcher) escrever("[data-tamanho-launcher]", `${Math.round(launcher / 1e6)}\u00a0MB`);
     if (jogo) escrever("[data-tamanho-jogo]", `${(jogo / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}\u00a0GB`);
   })
-  .catch(() => {});
+  .catch(() => escrever("[data-linux-status]", "Não foi possível consultar a versão Linux. Tente novamente mais tarde."));
