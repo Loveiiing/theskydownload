@@ -1,0 +1,204 @@
+# Monta, testa e, se for pedido, publica a versão para Windows e Linux. Só roda sob ordem de quem mantém o jogo.
+# O código do jogo é privado e os registros daqui são públicos: nenhum passo pode mostrar a saída das
+# ferramentas. Em caso de falha, o registro completo vai para o rascunho da release, que o público não vê.
+name: Kit Publicar
+run-name: ${{ inputs.publicar && 'Publicar' || 'Ensaio (não publica)' }}
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar a versão. Desmarcado: só monta, testa e deixa em rascunho'
+        type: boolean
+        default: false
+      ramo:
+        description: 'Ramo do código do jogo (para publicar, tem de ser main)'
+        default: main
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+env:
+  GODOT: 4.7.2-stable
+  CODIGO: Loveiiing/the100sky
+  DESTINO: ${{ github.repository }}
+  RASCUNHO: rascunho-${{ github.run_id }}
+
+jobs:
+  montar:
+    name: Montar Windows e Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+      commit: ${{ steps.versao.outputs.commit }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GOAMD64: v1
+      CGO_CFLAGS: '-O2 -g -march=x86-64 -mtune=generic'
+      CGO_CXXFLAGS: '-O2 -g -march=x86-64 -mtune=generic'
+    steps:
+      # Tudo o que pode barrar a publicação é visto antes de montar.
+      - name: Conferir a ordem
+        env:
+          CHAVE: ${{ secrets.THE100SKY_LEITURA }}
+          PUBLICAR: ${{ inputs.publicar }}
+          RAMO: ${{ inputs.ramo }}
+        run: |
+          if [ -z "$CHAVE" ]; then echo "::error::Falta o segredo THE100SKY_LEITURA."; exit 1; fi
+          if [ "$PUBLICAR" = true ] && { [ "$GITHUB_REF" != refs/heads/main ] || [ "$RAMO" != main ]; }; then echo "::error::Só a main pode ser publicada."; exit 1; fi
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODIGO }}
+          ref: ${{ inputs.ramo }}
+          token: ${{ secrets.THE100SKY_LEITURA }}
+          persist-credentials: false
+      - name: Versão e notas
+        id: versao
+        env:
+          PUBLICAR: ${{ inputs.publicar }}
+        run: |
+          set -euo pipefail
+          extra=()
+          if [ "$PUBLICAR" = true ]; then extra=(--repo "$DESTINO"); fi
+          versao=$(python3 tools/distribuicao/lancar.py versao --notas "$RUNNER_TEMP/notas.md" "${extra[@]}")
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "VERSAO=$versao" >> "$GITHUB_ENV"
+      - name: Abrir o rascunho
+        id: rascunho
+        run: |
+          set -euo pipefail
+          # Só os rascunhos que este workflow deixou antes. Releases públicas têm tag v*.
+          gh api "repos/$DESTINO/releases?per_page=100" --jq '.[] | select(.draft and (.tag_name | startswith("rascunho-"))) | .id' |
+            while read -r id; do gh api -X DELETE "repos/$DESTINO/releases/$id"; done
+          gh release create "$RASCUNHO" --repo "$DESTINO" --draft --title "Before the Sky $VERSAO" --notes-file "$RUNNER_TEMP/notas.md"
+          echo "tag=$RASCUNHO" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: launcher/go.mod
+          cache: false  # caches de repositório público podem ser lidas por outras pessoas
+      - name: Espaço em disco, dependências e Godot
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL /usr/local/share/boost &
+          limpeza=$!
+          (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev binutils) > "$RUNNER_TEMP/apt.log" 2>&1 &
+          apt=$!
+          base=https://github.com/godotengine/godot-builds/releases/download/$GODOT
+          modelos=~/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p "$modelos"
+          cd "$RUNNER_TEMP"
+          curl -sSfL --retry 3 -O "$base/Godot_v${GODOT}_linux.x86_64.zip" -O "$base/Godot_v${GODOT}_export_templates.tpz" -O "$base/SHA512-SUMS.txt"
+          sha512sum -c --ignore-missing SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -qj "Godot_v${GODOT}_export_templates.tpz" 'templates/windows_*x86_64*' 'templates/linux_*x86_64*' templates/version.txt -d "$modelos"
+          rm "Godot_v${GODOT}_export_templates.tpz"
+          wait "$apt" || { cat "$RUNNER_TEMP/apt.log"; exit 1; }
+          wait "$limpeza"
+      - name: Launchers
+        run: |
+          set -euo pipefail
+          exec >> "$RUNNER_TEMP/registro.txt" 2>&1
+          (cd launcher && go test ./internal/cloud)
+          python3 launcher/compilar.py --versao "$VERSAO" --saida build/launchers
+          python3 launcher/compilar.py --plataforma linux --versao "$VERSAO" --saida build/launchers
+          readelf -n build/launchers/BeforeTheSkyLauncher > "$RUNNER_TEMP/isa.txt"
+          if grep -Ei 'ISA needed:.*x86-64-v[34]' "$RUNNER_TEMP/isa.txt"; then exit 1; fi
+          ldd build/launchers/BeforeTheSkyLauncher > "$RUNNER_TEMP/ldd.txt"
+          if grep -F 'not found' "$RUNNER_TEMP/ldd.txt"; then exit 1; fi
+      # O empacotador falha se algo sair legível. A segunda plataforma reaproveita a importação da primeira.
+      - name: Jogo protegido para Windows e Linux
+        run: |
+          set -euo pipefail
+          exec >> "$RUNNER_TEMP/registro.txt" 2>&1
+          for plataforma in windows-x86_64 linux-x86_64; do
+            python3 tools/distribuicao/empacotar.py --plataforma "$plataforma" --proteger-linux --versao "$VERSAO" --godot "$RUNNER_TEMP/Godot_v${GODOT}_linux.x86_64"
+            rm -rf build/exportado
+          done
+      - name: Abrir o jogo no Linux até o menu
+        run: |
+          set -euo pipefail
+          exec >> "$RUNNER_TEMP/registro.txt" 2>&1
+          pasta="$RUNNER_TEMP/teste-linux"
+          unzip -q "build/pacotes/BeforeTheSky-$VERSAO-linux-x86_64.zip" -d "$pasta"
+          chmod +x "$pasta/BeforeTheSky.x86_64"
+          (cd "$pasta" && timeout 240 ./BeforeTheSky.x86_64 --headless --verbose --quit-after 900 --log-file "$RUNNER_TEMP/linux.log" -- "--sky-boot-trace=$RUNNER_TEMP/linux-trace.log" > /dev/null) || { tail -60 "$RUNNER_TEMP/linux.log"; exit 1; }
+          grep -F SKY_BOOT_MENU_READY "$RUNNER_TEMP/linux.log"
+          grep -F SKY_BOOT_SECTOR_READY "$RUNNER_TEMP/linux.log"
+          if grep -E '^[[:space:]]*(SCRIPT ERROR|ERROR):' "$RUNNER_TEMP/linux.log"; then exit 1; fi
+          rm -rf "$pasta"
+      - name: Conferir e enviar os cinco arquivos ao rascunho
+        run: |
+          set -euo pipefail
+          mkdir build/release
+          mv build/pacotes/*.zip build/launchers/BeforeTheSkyLauncher build/launchers/BeforeTheSkyLauncher.exe build/release/
+          cp "build/pacotes/manifesto-$VERSAO.json" build/release/manifesto.json
+          python3 tools/distribuicao/lancar.py conferir --versao "$VERSAO" --pasta build/release
+          gh release upload "$RASCUNHO" build/release/* --repo "$DESTINO"
+          python3 tools/distribuicao/lancar.py conferir-envio --versao "$VERSAO" --pasta build/release --repo "$DESTINO" --tag "$RASCUNHO"
+          (cd build/release && sha256sum -- *) | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Guardar o registro da falha no rascunho
+        if: failure() && steps.rascunho.outputs.tag
+        run: |
+          touch "$RUNNER_TEMP/registro.txt"
+          gh release upload "$RASCUNHO" "$RUNNER_TEMP/registro.txt" --repo "$DESTINO" --clobber
+          echo "::error::Nada foi publicado. O registro da falha está no rascunho $RASCUNHO, em Releases."
+
+  windows:
+    name: Abrir o jogo no Windows até o menu
+    needs: montar
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODIGO }}
+          ref: ${{ needs.montar.outputs.commit }}
+          token: ${{ secrets.THE100SKY_LEITURA }}
+          persist-credentials: false
+          sparse-checkout: tools/distribuicao/verificar_abertura.ps1
+          sparse-checkout-cone-mode: false
+      - name: Baixar do rascunho e abrir
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          gh release download "$env:RASCUNHO" --repo "$env:DESTINO" --pattern '*windows-x86_64.zip' --pattern manifesto.json --dir kit
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao baixar o rascunho' }
+          $chave = $env:GH_TOKEN
+          $env:GH_TOKEN = ''
+          $registro = "$env:RUNNER_TEMP\registro-windows.txt"
+          $ErrorActionPreference = 'Continue'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/distribuicao/verificar_abertura.ps1 -Kit kit -LogPath "$env:RUNNER_TEMP\sky-abertura\godot.log" *> $registro
+          if ($LASTEXITCODE -ne 0) {
+            $env:GH_TOKEN = $chave
+            gh release upload "$env:RASCUNHO" $registro --repo "$env:DESTINO" --clobber
+            throw "O jogo nao abriu no Windows. O registro esta no rascunho $env:RASCUNHO, em Releases."
+          }
+
+  publicar:
+    name: Publicar
+    if: inputs.publicar
+    needs: [montar, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODIGO }}
+          ref: ${{ needs.montar.outputs.commit }}
+          token: ${{ secrets.THE100SKY_LEITURA }}
+          persist-credentials: false
+          sparse-checkout: tools/distribuicao/lancar.py
+          sparse-checkout-cone-mode: false
+      - name: Tornar pública a versão testada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ needs.montar.outputs.versao }}
+        run: |
+          set -euo pipefail
+          url=$(python3 tools/distribuicao/lancar.py publicar --versao "$VERSAO" --repo "$DESTINO" --tag "$RASCUNHO")
+          echo "Publicada: $url" | tee -a "$GITHUB_STEP_SUMMARY"
