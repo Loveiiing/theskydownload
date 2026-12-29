@@ -43,16 +43,18 @@ fetch("https://api.github.com/repos/Loveiiing/theskydownload/releases/latest")
     const linux = asset("BeforeTheSkyLauncher-linux.tar.gz") || asset("BeforeTheSkyLauncher");
     const linuxGame = asset(`BeforeTheSky-${versao}-linux-x86_64.zip`);
     const link = (selector, file) => todos(selector).forEach(el => { el.href = file.browser_download_url; el.hidden = false; });
-    // Preserva os links conhecidos se uma release incompleta for marcada como latest.
-    if (manifest && win && winGame && linux && linuxGame) {
+    // Cada plataforma só muda quando a release tem o launcher e o pacote dela.
+    if (manifest && win && winGame) {
       link("[data-baixar]", win);
       link("[data-win-game]", winGame);
-      link("[data-linux-download]", linux);
-      link("[data-linux-game]", linuxGame);
       escrever("[data-versao]", versao);
-      escrever("[data-linux-status]", `Linux x86_64: disponível na versão ${versao}.`);
       escrever("[data-tamanho-launcher]", `${Math.round(win.size / 1e6)} MB`);
       escrever("[data-tamanho-jogo]", `${(winGame.size / 1e9).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB`);
+    }
+    if (manifest && linux && linuxGame) {
+      link("[data-linux-download]", linux);
+      link("[data-linux-game]", linuxGame);
+      escrever("[data-linux-status]", `Linux x86_64: disponível na versão ${versao}.`);
     }
   })
   .catch(() => {}); // O fallback estático permanece utilizável.
