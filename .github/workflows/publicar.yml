@@ -178,6 +178,39 @@ jobs:
             gh release upload "$env:RASCUNHO" $registro --repo "$env:DESTINO" --clobber
             throw "O jogo nao abriu no Windows. O registro esta no rascunho $env:RASCUNHO, em Releases."
           }
+      - name: Ensaio, abrir launcher e jogo em janela
+        if: ${{ !inputs.publicar }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          gh release download "$env:RASCUNHO" --repo "$env:DESTINO" --pattern BeforeTheSkyLauncher.exe --dir janela
+          $chave = $env:GH_TOKEN; $env:GH_TOKEN = ''
+          $fotos = "$env:RUNNER_TEMP\fotos"; New-Item -ItemType Directory -Force $fotos | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          function Foto($nome) {
+            $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $b = New-Object System.Drawing.Bitmap $r.Width, $r.Height
+            $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.Location, [System.Drawing.Point]::Empty, $r.Size)
+            $b.Save("$fotos\$nome.png"); $g.Dispose(); $b.Dispose()
+          }
+          $l = Start-Process -FilePath (Resolve-Path janela\BeforeTheSkyLauncher.exe) -PassThru
+          Start-Sleep 20; $l.Refresh(); Foto 'windows-launcher'
+          $launcherVivo = -not $l.HasExited; $titulo = if ($launcherVivo) { $l.MainWindowTitle } else { "codigo $($l.ExitCode)" }
+          if ($launcherVivo) { Stop-Process -Id $l.Id -Force }
+          $jogo = "$env:RUNNER_TEMP\jogo"; New-Item -ItemType Directory -Force $jogo | Out-Null
+          tar.exe -xf (Get-Item kit\*windows-x86_64.zip).FullName -C $jogo
+          $log = "$fotos\windows-jogo.txt"
+          $j = Start-Process -FilePath "$jogo\BeforeTheSky.exe" -WorkingDirectory $jogo -PassThru -ArgumentList '--verbose','--rendering-driver','opengl3_angle','--audio-driver','Dummy','--resolution','1024x700','--log-file',$log
+          foreach ($i in 1..6) { Start-Sleep 5; Foto "windows-jogo-$i" }
+          $j.Refresh(); $jogoVivo = -not $j.HasExited; if ($jogoVivo) { Stop-Process -Id $j.Id -Force }
+          Start-Sleep 2
+          $menu = (Test-Path $log) -and [bool](Select-String -LiteralPath $log -SimpleMatch 'SKY_BOOT_MENU_READY' -Quiet)
+          "launcher vivo=$launcherVivo titulo=$titulo; jogo vivo=$jogoVivo menu=$menu" | Tee-Object "$fotos\windows-resultado.txt"
+          $env:GH_TOKEN = $chave
+          gh release upload "$env:RASCUNHO" (Get-ChildItem $fotos).FullName --repo "$env:DESTINO" --clobber
+          if (-not $launcherVivo) { throw 'O launcher nao abriu no Windows.' }
 
   publicar:
     name: Publicar
