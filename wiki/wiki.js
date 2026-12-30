@@ -11,31 +11,38 @@ abrir.addEventListener("click", () => {
   abrir.setAttribute("aria-expanded", aberto);
   abrir.textContent = aberto ? "Fechar" : "Menu";
 });
-const atual = um("[aria-current]", menu);
-if (atual && menu.scrollHeight > menu.clientHeight) menu.scrollTop = atual.offsetTop - menu.clientHeight / 2;
 
-// Partes que abrem: um endereço com # abre a parte em que o trecho está.
-const partes = todos(".parte");
-const desdobrar = () => {
+// Partes: no computador a lista ao lado mostra uma por vez; no celular cada uma abre com um toque.
+const partes = todos(".folhas > .texto > .parte");
+const lista = um(".secoes.uma");
+const larga = matchMedia("(min-width: 900px)");
+const emAbas = () => Boolean(lista) && larga.matches;
+const mostrarParte = (parte) => {
+  partes.forEach((outra) => { outra.open = outra === parte; });
+  const id = um("[id]", parte).id;
+  todos("a", lista).forEach((link) => (link.hash === `#${id}` ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current")));
+};
+const seguirEndereco = (rolar) => {
   const alvo = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const parte = alvo ? alvo.closest(".texto > .parte") : null;
+  if (emAbas()) mostrarParte(parte || partes[0]);
   if (!alvo) return;
   for (let dona = alvo.closest("details"); dona; dona = dona.parentElement.closest("details")) dona.open = true;
-  alvo.scrollIntoView();
+  if (!rolar) return;
+  const titulo = parte && um("[id]", parte) === alvo;
+  (titulo && emAbas() ? um(".folhas") : alvo).scrollIntoView();
 };
 if (partes.length) {
-  const tudo = document.createElement("button");
-  tudo.type = "button";
-  tudo.className = "tudo";
-  tudo.textContent = "Abrir tudo";
-  tudo.addEventListener("click", () => {
-    const abrirTodas = tudo.textContent === "Abrir tudo";
-    partes.forEach((parte) => { parte.open = abrirTodas; });
-    tudo.textContent = abrirTodas ? "Fechar tudo" : "Abrir tudo";
-  });
-  partes[0].before(tudo);
-  desdobrar();
-  addEventListener("hashchange", desdobrar);
+  if (lista) document.body.classList.add("vivas");
+  partes.forEach((parte) => um("summary", parte).addEventListener("click", (evento) => { if (emAbas()) evento.preventDefault(); }));
+  larga.addEventListener("change", () => { if (emAbas()) seguirEndereco(false); });
+  addEventListener("hashchange", () => seguirEndereco(true));
+  // Clicar de novo no mesmo endereço também volta à parte.
+  lista?.addEventListener("click", (evento) => { const link = evento.target.closest("a"); if (link && link.hash === location.hash) seguirEndereco(true); });
 }
+if (partes.length || um(".parte")) seguirEndereco(true);
+um(".abas [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+if (!location.hash) scrollTo(0, 0);
 
 // Busca
 const campo = um("#busca");
