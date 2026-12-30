@@ -2,7 +2,7 @@
 
 Download do jogo para Windows 10/11 e Linux x86_64.
 
-- **Windows:** [BeforeTheSkyLauncher.exe](https://github.com/Loveiiing/theskydownload/releases/download/v0.6.0/BeforeTheSkyLauncher.exe).
+- **Windows:** [BeforeTheSkyLauncher.exe](https://github.com/Loveiiing/theskydownload/releases/download/v0.8.0/BeforeTheSkyLauncher.exe).
 - **Linux:** [BeforeTheSkyLauncher-linux.deb](https://github.com/Loveiiing/theskydownload/releases/latest/download/BeforeTheSkyLauncher-linux.deb) (dois cliques instalam o launcher no menu de aplicativos).
 - **Pacotes completos e versões:** [Releases](https://github.com/Loveiiing/theskydownload/releases). Prefira o launcher para instalar e atualizar.
 - **Site:** <https://loveiiing.github.io/theskydownload/>
