@@ -129,11 +129,11 @@ jobs:
           grep -F SKY_BOOT_SECTOR_READY "$RUNNER_TEMP/linux.log"
           if grep -E '^[[:space:]]*(SCRIPT ERROR|ERROR):' "$RUNNER_TEMP/linux.log"; then exit 1; fi
           rm -rf "$pasta"
-      - name: Conferir e enviar os cinco arquivos ao rascunho
+      - name: Conferir e enviar os arquivos ao rascunho
         run: |
           set -euo pipefail
           mkdir build/release
-          mv build/pacotes/*.zip build/launchers/BeforeTheSkyLauncher build/launchers/BeforeTheSkyLauncher.exe build/release/
+          mv build/pacotes/*.zip build/launchers/BeforeTheSkyLauncher* build/release/
           cp "build/pacotes/manifesto-$VERSAO.json" build/release/manifesto.json
           python3 tools/distribuicao/lancar.py conferir --versao "$VERSAO" --pasta build/release
           gh release upload "$RASCUNHO" build/release/* --repo "$DESTINO"
