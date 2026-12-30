@@ -1,4 +1,4 @@
-# The 100: Before the Sky
+# Before the Sky
 
 Download do jogo para Windows 10/11 e Linux x86_64.
 
@@ -12,4 +12,4 @@ O site é o `index.html` desta pasta, publicado pelo GitHub Pages. A versão e o
 
 A wiki, na pasta `wiki/`, é gerada a partir dos dados do jogo. Não edite as páginas à mão: a próxima geração escreve por cima.
 
-Obra de fã, sem fins comerciais e sem ligação com os donos de The 100. As fontes Barlow seguem a licença em `fontes/OFL-Barlow.txt`.
+Projeto independente, grátis e sem fins comerciais. As fontes Barlow seguem a licença em `fontes/OFL-Barlow.txt`.
