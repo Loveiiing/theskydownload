@@ -40,7 +40,7 @@ fetch("https://api.github.com/repos/Loveiiing/theskydownload/releases/latest")
     const manifest = asset("manifesto.json");
     const win = asset("BeforeTheSkyLauncher.exe");
     const winGame = asset(`BeforeTheSky-${versao}-windows-x86_64.zip`);
-    const linux = asset("BeforeTheSkyLauncher-linux.tar.gz") || asset("BeforeTheSkyLauncher");
+    const linux = asset("BeforeTheSkyLauncher-linux.deb");
     const linuxGame = asset(`BeforeTheSky-${versao}-linux-x86_64.zip`);
     const link = (selector, file) => todos(selector).forEach(el => { el.href = file.browser_download_url; el.hidden = false; });
     // Cada plataforma só muda quando a release tem o launcher e o pacote dela.
