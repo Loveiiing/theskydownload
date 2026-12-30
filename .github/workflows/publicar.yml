@@ -146,6 +146,35 @@ jobs:
           gh release upload "$RASCUNHO" "$RUNNER_TEMP/registro.txt" --repo "$DESTINO" --clobber
           echo "::error::Nada foi publicado. O registro da falha está no rascunho $RASCUNHO, em Releases."
 
+  menus:
+    name: Ensaio, menus no Windows
+    if: ${{ !inputs.publicar }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.CODIGO }}
+          ref: ${{ inputs.ramo }}
+          token: ${{ secrets.THE100SKY_LEITURA }}
+          persist-credentials: false
+      - name: Rolar os menus compridos em janela
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $chave = $env:GH_TOKEN; $env:GH_TOKEN = ''
+          curl.exe -sSfL --retry 3 -o "$env:RUNNER_TEMP\g.zip" "https://github.com/godotengine/godot-builds/releases/download/$env:GODOT/Godot_v$($env:GODOT)_win64.exe.zip"
+          tar.exe -xf "$env:RUNNER_TEMP\g.zip" -C $env:RUNNER_TEMP
+          $g = "$env:RUNNER_TEMP\Godot_v$($env:GODOT)_win64_console.exe"
+          $fotos = "$env:RUNNER_TEMP\fotos"; New-Item -ItemType Directory -Force $fotos | Out-Null
+          & $g --headless --path . --import *> "$fotos\menus-importa.txt"
+          & $g --path . --rendering-driver opengl3_angle --audio-driver Dummy -s res://tests/atlas_menus.gd -- ($fotos -replace '\\','/') *> "$fotos\menus-windows.txt"
+          "codigo $LASTEXITCODE" | Tee-Object "$fotos\menus-resultado.txt"
+          $env:GH_TOKEN = $chave
+          gh release upload "$env:RASCUNHO" (Get-ChildItem $fotos).FullName --repo "$env:DESTINO" --clobber
+
   windows:
     name: Abrir o jogo no Windows até o menu
     needs: montar
