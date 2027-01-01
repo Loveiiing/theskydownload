@@ -6,43 +6,40 @@ const simples = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""
 // Menu do celular
 const menu = um("#menu");
 const abrir = um(".abrir");
-abrir.addEventListener("click", () => {
+abrir?.addEventListener("click", () => {
   const aberto = menu.classList.toggle("aberto");
   abrir.setAttribute("aria-expanded", aberto);
   abrir.textContent = aberto ? "Fechar" : "Menu";
 });
 
-// Partes: no computador a lista ao lado mostra uma por vez; no celular cada uma abre com um toque.
-const partes = todos(".folhas > .texto > .parte");
-const lista = um(".secoes.uma");
-const larga = matchMedia("(min-width: 900px)");
-const emAbas = () => Boolean(lista) && larga.matches;
-const mostrarParte = (parte) => {
-  partes.forEach((outra) => { outra.open = outra === parte; });
-  const id = um("[id]", parte).id;
-  todos("a", lista).forEach((link) => (link.hash === `#${id}` ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current")));
-};
-const seguirEndereco = (rolar) => {
+// A lista ao lado acompanha a leitura. No celular ela começa fechada.
+const indice = um(".secoes");
+if (indice) {
+  const estreita = matchMedia("(max-width: 1219px)");
+  const ajustar = () => { indice.open = !estreita.matches; };
+  ajustar();
+  estreita.addEventListener("change", ajustar);
+  indice.addEventListener("click", (evento) => { if (estreita.matches && evento.target.closest("a")) indice.open = false; });
+  const links = todos("a", indice);
+  const alvos = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  const acompanhar = () => {
+    const fim = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    let atual = fim ? alvos.length - 1 : alvos.findLastIndex((alvo) => alvo.getBoundingClientRect().top < 140);
+    if (fim && location.hash) { const pedido = links.findIndex((link) => link.hash === location.hash); if (pedido >= 0) atual = pedido; }
+    links.forEach((link, i) => (i === Math.max(atual, 0) ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current")));
+  };
+  addEventListener("scroll", acompanhar, { passive: true });
+  acompanhar();
+}
+// Um endereço dentro de um trecho fechado abre o trecho.
+const abrirAlvo = () => {
   const alvo = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  const parte = alvo ? alvo.closest(".texto > .parte") : null;
-  if (emAbas()) mostrarParte(parte || partes[0]);
   if (!alvo) return;
   for (let dona = alvo.closest("details"); dona; dona = dona.parentElement.closest("details")) dona.open = true;
-  if (!rolar) return;
-  const titulo = parte && um("[id]", parte) === alvo;
-  (titulo && emAbas() ? um(".folhas") : alvo).scrollIntoView();
+  alvo.scrollIntoView();
 };
-if (partes.length) {
-  if (lista) document.body.classList.add("vivas");
-  partes.forEach((parte) => um("summary", parte).addEventListener("click", (evento) => { if (emAbas()) evento.preventDefault(); }));
-  larga.addEventListener("change", () => { if (emAbas()) seguirEndereco(false); });
-  addEventListener("hashchange", () => seguirEndereco(true));
-  // Clicar de novo no mesmo endereço também volta à parte.
-  lista?.addEventListener("click", (evento) => { const link = evento.target.closest("a"); if (link && link.hash === location.hash) seguirEndereco(true); });
-}
-if (partes.length || um(".parte")) seguirEndereco(true);
-um(".abas [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
-if (!location.hash) scrollTo(0, 0);
+addEventListener("hashchange", abrirAlvo);
+abrirAlvo();
 
 // Busca
 const campo = um("#busca");
@@ -162,7 +159,7 @@ todos("[data-filtro]").forEach((filtro) => filtro.addEventListener("input", () =
   let sobrou = false;
   todos("[data-grupo]").forEach((grupo) => {
     let algum = false;
-    todos("tr[data-nome]", grupo).forEach((linha) => {
+    todos("[data-nome]", grupo).forEach((linha) => {
       linha.hidden = !simples(linha.dataset.nome).includes(termo);
       algum ||= !linha.hidden;
     });
